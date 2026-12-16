@@ -34,6 +34,7 @@
 //! - There is no random candidate ordering, no ignore list and no publisher
 //!   callback; inspect [`ExperimentResult`] directly.
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 /// One candidate's result inside an experiment run.
 #[derive(Debug, Clone, PartialEq, Eq)]
