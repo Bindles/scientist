@@ -95,7 +95,21 @@ assert!(matches!(error, ExperimentError::Mismatch { .. }));
 - `.compare(f)` receives `(control, candidate)`; calling it replaces any
   previous comparator.
 - `.enabled(false)` still runs the control and returns `enabled() == false`
-  with no observations.
+  with no observations. Candidates and the comparator are skipped, and even
+  `raise_on_mismatch()` does not turn a disabled run into an error.
+- A missing control always returns `ExperimentError::MissingControl(name)`,
+  including when the experiment is disabled. The control check happens before
+  the enabled check.
+- `.control` and `.compare` use the last closure supplied when called more than
+  once; `.enabled` and the mismatch mode use the last call. Candidate names are
+  kept verbatim in registration order, including empty or duplicate names; an
+  experiment with no candidates is matched.
+- `ExperimentResult::matched()` is true when every observation matched (or
+  there are no observations). `mismatches()` returns only non-matching
+  observations in order.
+- Error `Display` output is `experiment \`name\` has no control` for a missing
+  control and `experiment \`name\` mismatched on candidate(s): a, b` for a
+  raised mismatch; candidate names are joined with `, `.
 
 ## Divergences and limits
 
@@ -115,6 +129,12 @@ cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features
 ```
+
+The suite covers default matching and mismatch recording, execution order,
+multiple candidates, custom comparators, raise mode with all candidates run,
+mismatch-mode toggles, disabling (including skipped comparator, raise mode and
+missing control), empty candidates, duplicate and empty candidate names,
+`into_control`, result cloning/equality and error display strings.
 
 ## License
 

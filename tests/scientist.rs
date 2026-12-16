@@ -339,3 +339,63 @@ fn custom_comparator_mismatch_is_reported() {
     assert_eq!(mismatches[0].value, 30);
     assert!(result.observations()[1].matched);
 }
+
+#[test]
+fn disabled_experiment_skips_raise_mode_comparator_and_candidates() {
+    let compared = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = std::sync::Arc::clone(&compared);
+    let result = Experiment::new("off")
+        .enabled(false)
+        .raise_on_mismatch()
+        .control(|| 1_i32)
+        .candidate("two", || 2_i32)
+        .compare(move |left, right| {
+            flag.store(true, std::sync::atomic::Ordering::SeqCst);
+            left == right
+        })
+        .run()
+        .unwrap();
+    assert!(!result.enabled());
+    assert!(result.observations().is_empty());
+    assert!(result.matched());
+    assert!(!compared.load(std::sync::atomic::Ordering::SeqCst));
+
+    let missing = Experiment::<i32>::new("off")
+        .enabled(false)
+        .run()
+        .unwrap_err();
+    assert_eq!(missing, ExperimentError::MissingControl("off".to_string()));
+}
+
+#[test]
+fn duplicate_and_empty_candidate_names_are_preserved_in_mismatch_error() {
+    let error = Experiment::new("dup")
+        .control(|| 1)
+        .candidate("same", || 2)
+        .candidate("", || 3)
+        .candidate("same", || 4)
+        .raise_on_mismatch()
+        .run()
+        .unwrap_err();
+    assert_eq!(
+        error,
+        ExperimentError::Mismatch {
+            experiment: "dup".to_string(),
+            candidates: vec!["same".to_string(), String::new(), "same".to_string()],
+        }
+    );
+    assert_eq!(
+        error.to_string(),
+        "experiment `dup` mismatched on candidate(s): same, , same"
+    );
+}
+
+#[test]
+fn empty_candidate_list_and_empty_name_are_valid() {
+    let result = Experiment::new("").control(|| 5_i32).run().expect("runs");
+    assert_eq!(result.name(), "");
+    assert_eq!(*result.control(), 5);
+    assert!(result.observations().is_empty());
+    assert!(result.mismatches().is_empty());
+    assert!(result.matched());
+}
