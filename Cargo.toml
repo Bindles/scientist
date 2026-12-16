@@ -1,0 +1,16 @@
+[package]
+name = "scientist"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+authors = ["Bindles"]
+description = "A/B experiments shaped like GitHub's scientist gem: control and candidates, comparators, mismatch reports, ignore and raise modes."
+repository = "https://github.com/Bindles/scientist"
+homepage = "https://bindles-rust-ports-7k5h3q.freebuff.site/docs/scientist"
+readme = "README.md"
+keywords = ["rustports", "rust", "rails"]
+categories = ["development-tools"]
+
+[dependencies]
+thiserror = { version = "2" }
